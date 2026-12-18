@@ -1,0 +1,29 @@
+name: Extract app files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip app files
+        run: |
+          mkdir -p _extract
+          unzip -o sakshi-streamlit.zip -d _extract
+          find _extract -type f
+          for f in app.py requirements.txt invitation.mp4; do
+            src=$(find _extract -type f -name "$f" | head -n 1)
+            if [ -z "$src" ]; then echo "Missing $f"; exit 1; fi
+            cp "$src" "./$f"
+            echo "Copied $src to ./$f"
+          done
+          rm -rf _extract
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.py requirements.txt invitation.mp4
+          git diff --cached --quiet || git commit -m "Extract Streamlit app files"
+          git push
